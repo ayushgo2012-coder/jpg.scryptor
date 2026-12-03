@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a1020">
+<title>Image Scrambler & Parser</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111b2b;--line:#293b54;--text:#edf3ff;--muted:#94a5bf;--cyan:#59ddf5;--violet:#9b8aff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#152b47 0,transparent 40%),radial-gradient(ellipse at 100% 20%,#201a43 0,transparent 32%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit}.wrap{max-width:1120px;margin:auto;padding:30px 20px 54px}header{display:flex;align-items:center;gap:14px;margin:0 0 25px}.logo{width:48px;height:48px;display:grid;place-items:center;border:1px solid #3a5a79;border-radius:15px;background:linear-gradient(135deg,#12374a,#302452);color:var(--cyan);font-size:25px}.kicker{font-size:11px;letter-spacing:.17em;font-weight:850;color:var(--cyan)}h1{font-size:clamp(26px,4vw,37px);line-height:1.12;letter-spacing:-.035em;margin:3px 0}.subtitle{color:var(--muted);margin:5px 0 0;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:17px;align-items:start}.panel{min-width:0;padding:20px;border:1px solid var(--line);border-radius:19px;background:linear-gradient(180deg,#131e30,#0d1625);box-shadow:0 18px 50px #0003}.panel h2{font-size:17px;margin:0 0 13px}.tag{color:#7991af;font-size:10px;font-weight:850;letter-spacing:.15em;margin-bottom:5px}.drop{min-height:190px;padding:22px;border:1.5px dashed #3c5876;border-radius:15px;background:#091321;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;cursor:pointer;transition:.18s}.drop:hover,.drop.drag{border-color:var(--cyan);background:#0e2030}.drop input{display:none}.glyph{font-size:33px;color:var(--cyan);line-height:1.2}.drop strong{margin:8px 0 3px}.muted{color:var(--muted);font-size:12px}.fileline{margin-top:8px;max-width:100%;overflow-wrap:anywhere;color:#c5d6ed;font-size:12px}
+.controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}button{border:1px solid transparent;border-radius:11px;padding:10px 14px;font-weight:760;cursor:pointer;transition:filter .15s,transform .15s,opacity .15s}button:not(:disabled):hover{filter:brightness(1.1);transform:translateY(-1px)}button:disabled{opacity:.42;cursor:not-allowed}.primary{background:linear-gradient(105deg,#36cbe2,#8978ff);color:#07111e}.secondary{background:#1a2b43;color:#e2edff;border-color:#344c69}.ghost{background:#101d30;color:#b8c9df;border-color:#2a3e59}
+.preview{height:250px;min-width:0;border:1px solid #2b3d55;border-radius:14px;overflow:hidden;display:grid;place-items:center;background:repeating-conic-gradient(#121e2d 0% 25%,#0c1522 0% 50%) 50%/18px 18px}.preview img{display:block;max-width:100%;max-height:100%;object-fit:contain}.empty{padding:20px;text-align:center;color:#7789a3;font-size:13px}.meta{display:flex;justify-content:space-between;gap:12px;margin-top:8px;color:var(--muted);font-size:11px;overflow-wrap:anywhere}.status{margin-top:13px;padding:11px 13px;border:1px solid #2b405a;border-radius:11px;background:#0a1524;color:#bfcee1;font-size:12px;min-height:43px;overflow-wrap:anywhere}.status.ok{border-color:#28634f;color:#a5f0ce}.status.err{border-color:#743b4a;color:#ffb9c2}.progress{height:5px;border-radius:10px;background:#1b2a3f;overflow:hidden;margin-top:13px}.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet));transition:width .18s}.note{border-left:3px solid var(--violet);border-radius:0 10px 10px 0;background:#19182d;color:#c7c7e5;padding:10px 12px;margin-top:15px;font-size:11px}.note strong{color:#e2e0ff}.tabs{display:flex;gap:8px;margin-bottom:17px}.tab{flex:1;background:#0b1422;color:#9eafc7;border-color:#293d57}.tab.active{background:#10293a;color:#e2faff;border-color:#38839b}.hidden{display:none!important}.small{font-size:11px;color:#8294ad;margin-top:14px}.footer{text-align:center;color:#71839d;font-size:11px;margin-top:23px}
+@media(max-width:780px){.wrap{padding:22px 13px 40px}.grid{grid-template-columns:1fr}.panel{padding:16px}.preview{height:220px}header{align-items:flex-start}}
+
+.premium-tab{border-color:#6c5ca8;background:linear-gradient(110deg,#241d42,#142b3e);color:#d8d0ff;white-space:nowrap}
+.premium-tab:hover{border-color:#a99aff}
+.premium-gate{max-width:520px;margin:26px auto 10px;padding:25px;border:1px solid #574985;border-radius:17px;background:radial-gradient(circle at 50% 0%,#302653,#111a2c 64%);text-align:center;box-shadow:0 20px 55px #0004}
+.premium-lock-icon{width:54px;height:54px;margin:0 auto 12px;border-radius:17px;display:grid;place-items:center;background:#282044;border:1px solid #65559a;color:#d9ceff;font-size:26px}
+.premium-gate h2{margin:4px 0 8px}.premium-copy{color:#aebbd1;font-size:13px;margin:0 auto 17px;max-width:380px}
+.premium-form{display:flex;flex-direction:column;gap:7px;text-align:left}.premium-form label{font-size:12px;font-weight:700;color:#cbd7e9}.premium-form input{width:100%;border:1px solid #4a456d;background:#080f1b;color:#f2f4ff;border-radius:10px;padding:12px;outline:none}.premium-form input:focus{border-color:#a99aff;box-shadow:0 0 0 3px #8c78ff22}
+.premium-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 10px}.premium-head h2{margin-bottom:0}.premium-note{border-left-color:#a18aff;background:#1b1931}.premium-subtabs{margin-top:18px}.premium-subtabs .tab{font-size:12px;padding:9px 11px}
+@media(max-width:780px){.tabs{flex-wrap:wrap}.tabs .tab{min-width:28%}.premium-head{align-items:flex-start}}
+
+</style></head>
+<body><div class="wrap">
+<header><div class="logo">⌁</div><div><div class="kicker">OFFLINE • REVERSIBLE • NO PASSWORD</div><h1>Image Scrambler <span style="color:var(--cyan)">&</span> Parser</h1><p class="subtitle">Create an extreme visual scramble and restore the original from its embedded recovery data.</p></div></header>
+<main class="grid">
+<section class="panel"><div class="tag">01 / SOURCE</div><h2>Choose an image</h2>
+<label class="drop" id="sourceDrop" for="sourceFile"><input id="sourceFile" type="file" accept="image/*"><span class="glyph">▧</span><strong>Drop an image here or browse</strong><span class="muted">Browser-supported image formats • maximum 120 MB</span><span class="fileline" id="sourceName">No image selected</span></label>
+<div class="controls"><button class="primary" id="encodeBtn" disabled>✦ Encode & scramble</button><button class="secondary" id="resetBtn">Reset app</button></div><div class="progress"><div id="encodeProgress"></div></div><div class="status" id="encodeStatus" role="status" aria-live="polite">Choose an image to begin. No password is needed.</div>
+<div class="note"><strong>No-password mode:</strong> the random restoration key is stored inside the exported file. Anyone who has that file can restore it. This is reversible encoding, not confidential protection.</div></section>
+<section class="panel"><div class="tabs"><button class="tab active" id="encodeTab" type="button">Encode</button><button class="tab" id="decodeTab" type="button">Decode</button><button class="tab premium-tab" id="premiumTab" type="button">✦ Premium Encryption</button></div>
+<div id="encodeView"><div class="tag">02 / SCRAMBLED RESULT</div><h2>Visual output</h2><div class="preview" id="scrambledPreview"><div class="empty">Your scrambled image will appear here</div></div><div class="meta"><span id="scrambledDetails">No scrambled image yet</span><span>PNG</span></div><div class="controls"><button class="primary" id="downloadPng" disabled>↓ Download scrambled PNG</button><button class="secondary" id="downloadBundle" disabled>↓ Download recovery bundle</button></div><p class="small">The PNG contains embedded recovery data and can restore itself. The .iscram file is a backup in case an image editor removes extra PNG data.</p></div>
+<div id="decodeView" class="hidden"><div class="tag">03 / RESTORE</div><h2>Decode a scrambled file</h2><label class="drop" id="decodeDrop" for="decodeFile" style="min-height:150px"><input id="decodeFile" type="file" accept=".iscram,.png,image/png,application/octet-stream"><span class="glyph">↺</span><strong>Choose a scrambled PNG or .iscram file</strong><span class="muted">No password or key entry required</span><span class="fileline" id="decodeName">No encoded file selected</span></label><div class="controls"><button class="primary" id="decodeBtn" disabled>↺ Decode & restore</button><button class="ghost" id="clearDecode" type="button">Clear decoder</button></div><div class="status" id="decodeStatus" role="status" aria-live="polite">Choose a scrambled file to restore the original.</div><div class="tag" style="margin-top:17px">RESTORED PREVIEW</div><div class="preview" id="restoredPreview"><div class="empty">Restored image will appear here</div></div><div class="meta"><span id="restoredDetails">No restored image</span><span>Original file</span></div><div class="controls"><button class="primary" id="downloadRestored" disabled>↓ Download original image</button></div></div>
+<div id="premiumGate" class="premium-gate hidden">
+  <div class="premium-lock-icon">✦</div>
+  <div class="tag">PREMIUM ACCESS</div>
+  <h2>Premium encryption is locked</h2>
+  <p class="premium-copy">Enter the permanent premium access pass to open the private encoder and decoder.</p>
+  <div class="premium-form">
+    <label for="premiumAccessCode">Premium access pass</label>
+    <input id="premiumAccessCode" type="password" autocomplete="off" placeholder="Enter premium pass">
+  </div>
+  <div class="controls"><button class="primary" id="premiumUnlockBtn" type="button">Unlock premium</button><button class="secondary" id="premiumBackBtn" type="button">Back</button></div>
+  <div class="status" id="premiumGateStatus" role="status" aria-live="polite">Access is checked locally using SHA-256.</div>
+</div>
+<div id="premiumView" class="hidden">
+  <div class="premium-head"><div><div class="tag">PRIVATE FORMAT / PIMGX</div><h2>Premium image encryption</h2></div><button class="ghost" id="premiumLockBtn" type="button">Lock premium</button></div>
+  <div class="note premium-note"><strong>Custom format:</strong> Premium files use a private PNG recovery chunk and a separate .pimgx container. Original image data is AES-256-GCM encrypted and the built-in Premium decoder understands this format. <strong>Security note:</strong> this standalone HTML stores the SHA-256 verifier in its source, so the tab lock can be inspected or bypassed; the custom file format is not impossible for another program to reverse. The fixed six-character pass is not suitable for highly sensitive files.</div>
+  <div class="tabs premium-subtabs"><button class="tab active" id="premiumEncodeTab" type="button">Premium encoder</button><button class="tab" id="premiumDecodeTab" type="button">Premium decoder</button></div>
+  <div id="premiumEncodeView">
+    <div class="tag">01 / PREMIUM ENCODER</div><h2>Encode a private image</h2>
+    <label class="drop" id="premiumSourceDrop" for="premiumSourceFile"><input id="premiumSourceFile" type="file" accept="image/*"><span class="glyph">▧</span><strong>Drop an image here or browse</strong><span class="muted">Creates a scrambled PNG and a private encrypted .pimgx file</span><span class="fileline" id="premiumSourceName">No premium image selected</span></label>
+    <div class="controls"><button class="primary" id="premiumEncodeBtn" type="button" disabled>✦ Premium encode</button><button class="secondary" id="premiumSourceClear" type="button">Clear selection</button></div>
+    <div class="progress"><div id="premiumProgress"></div></div>
+    <div class="status" id="premiumEncodeStatus" role="status" aria-live="polite">Choose an image to encode in the premium format.</div>
+    <div class="preview" id="premiumScrambledPreview" style="margin-top:14px"><div class="empty">Premium scrambled preview will appear here</div></div>
+    <div class="meta"><span id="premiumScrambledDetails">No premium output yet</span><span>Private PNG</span></div>
+    <div class="controls"><button class="primary" id="premiumDownloadPng" type="button" disabled>↓ Download premium PNG</button><button class="secondary" id="premiumDownloadBundle" type="button" disabled>↓ Download .pimgx file</button></div>
+    <p class="small">The premium PNG is a scrambled visual image carrying encrypted recovery data. The .pimgx file is a portable encrypted backup. Keep either file unchanged for restoration.</p>
+  </div>
+  <div id="premiumDecodeView" class="hidden">
+    <div class="tag">02 / PREMIUM DECODER</div><h2>Restore a premium image</h2>
+    <label class="drop" id="premiumDecodeDrop" for="premiumDecodeFile" style="min-height:150px"><input id="premiumDecodeFile" type="file" accept=".pimgx,.png,image/png,application/octet-stream"><span class="glyph">↺</span><strong>Choose a premium PNG or .pimgx file</strong><span class="muted">Only the PIMGX format is accepted here</span><span class="fileline" id="premiumDecodeName">No premium file selected</span></label>
+    <div class="controls"><button class="primary" id="premiumDecodeBtn" type="button" disabled>↺ Premium decode</button><button class="secondary" id="premiumDecodeClear" type="button">Clear decoder</button></div>
+    <div class="status" id="premiumDecodeStatus" role="status" aria-live="polite">Select a premium encoded file to restore it.</div>
+    <div class="tag" style="margin-top:17px">RESTORED ORIGINAL</div><div class="preview" id="premiumRestoredPreview"><div class="empty">Restored premium image will appear here</div></div>
+    <div class="meta"><span id="premiumRestoredDetails">No restored premium image</span><span>Original file</span></div>
+    <div class="controls"><button class="primary" id="premiumDownloadRestored" type="button" disabled>↓ Download restored image</button></div>
+  </div>
+</div></section>
+</main><div class="footer">All processing happens locally in your browser. No image is uploaded to a server.</div></div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),MAGIC=new Uint8Array([73,83,67,82,65,77,49,10]),PNG_SIG=new Uint8Array([137,80,78,71,13,10,26,10]),CHUNK='raNd',MAX_BYTES=120*1024*1024,MAX_EDGE=1800,te=new TextEncoder(),td=new TextDecoder();
+const s={source:null,encoded:null,restored:null,restoredName:'restored-image',pngBlob:null,bundleBlob:null,pngUrl:null,restoredUrl:null,busy:false};
+function message(id,msg,type=''){const e=$(id);e.textContent=msg;e.className='status'+(type?' '+type:'')}
+function progress(n){$('encodeProgress').style.width=Math.max(0,Math.min(100,n))+'%'}
+function tab(which){const yes=which==='encode';$('encodeTab').classList.toggle('active',yes);$('decodeTab').classList.toggle('active',!yes);$('encodeView').classList.toggle('hidden',!yes);$('decodeView').classList.toggle('hidden',yes)}
+function random(n){const b=new Uint8Array(n);crypto.getRandomValues(b);return b}
+function b64(bytes){let out='';for(let i=0;i<bytes.length;i+=0x8000)out+=String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));return btoa(out)}
+function un64(v){if(typeof v!=='string'||!/^[A-Za-z0-9+/]*={0,2}$/.test(v))throw Error('Invalid recovery key data.');const bin=atob(v),out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}
+function join(parts){const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out}
+function u32(b,o){return ((b[o]*0x1000000)+(b[o+1]<<16)+(b[o+2]<<8)+b[o+3])>>>0}
+function put32(b,o,n){b[o]=(n>>>24)&255;b[o+1]=(n>>>16)&255;b[o+2]=(n>>>8)&255;b[o+3]=n&255}
+let crcTable;function crc32(b){if(!crcTable){crcTable=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);crcTable[n]=c>>>0}}let c=0xffffffff;for(let i=0;i<b.length;i++)c=crcTable[(c^b[i])&255]^(c>>>8);return (c^0xffffffff)>>>0}
+function makeChunk(type,data){if(data.length>0xffffffff)throw Error('Recovery data is too large for a PNG.');const t=te.encode(type),b=new Uint8Array(12+data.length);put32(b,0,data.length);b.set(t,4);b.set(data,8);put32(b,8+data.length,crc32(b.subarray(4,8+data.length)));return b}
+function addChunk(png,payload){for(let i=0;i<8;i++)if(png[i]!==PNG_SIG[i])throw Error('Browser did not produce a valid PNG.');let o=8,at=-1;while(o+12<=png.length){const n=u32(png,o),end=o+12+n;if(end>png.length||end<o)throw Error('Generated PNG is malformed.');const t=td.decode(png.subarray(o+4,o+8));if(t==='IEND'){at=o;break}o=end}if(at<0)throw Error('Could not find PNG end marker.');return join([png.subarray(0,at),makeChunk(CHUNK,payload),png.subarray(at)])}
+function pack(header,cipher){const h=te.encode(JSON.stringify(header)),len=new Uint8Array(4);put32(len,0,h.length);return join([len,h,cipher])}
+function validate(h,n){if(!h||h.format!=='ISCRAM'||h.version!==2||h.algorithm!=='AES-256-GCM-NO-PASSWORD')throw Error('Unsupported or invalid encoded file.');if(!Number.isInteger(h.originalSize)||h.originalSize<1||h.originalSize>MAX_BYTES)throw Error('Original file size is invalid or exceeds the 120 MB limit.');if(n<17||n>MAX_BYTES+32)throw Error('Encrypted image data is incomplete.');if(typeof h.mime!=='string'||h.mime.length>200||typeof h.filename!=='string'||h.filename.length>255)throw Error('Recovery information is invalid.')}
+function unpack(payload){if(payload.length<5)throw Error('Recovery data is incomplete.');const n=u32(payload,0);if(n<2||n>1048576||4+n>=payload.length)throw Error('Recovery header is invalid.');let h;try{h=JSON.parse(td.decode(payload.subarray(4,4+n)))}catch(_){throw Error('Could not read recovery metadata.')}const cipher=payload.subarray(4+n);validate(h,cipher.length);return {h,cipher}}
+function pngPayload(bytes){for(let i=0;i<8;i++)if(bytes[i]!==PNG_SIG[i])throw Error('Not a PNG.');let o=8,found=null;while(o+12<=bytes.length){const n=u32(bytes,o),end=o+12+n;if(end>bytes.length||end<o)throw Error('PNG is damaged or truncated.');const type=td.decode(bytes.subarray(o+4,o+8));if(type===CHUNK){if(found)throw Error('PNG contains duplicate recovery sections.');if(u32(bytes,o+8+n)!==crc32(bytes.subarray(o+4,o+8+n)))throw Error('PNG recovery section failed its integrity check.');found=bytes.slice(o+8,o+8+n)}if(type==='IEND')break;o=end}if(!found)throw Error('This PNG has no embedded recovery data. Use the original scrambled PNG or .iscram backup.');return found}
+async function readEncoded(file){if(file.size>MAX_BYTES*2+4*1024*1024)throw Error('Encoded file is too large to process safely in this browser.');const b=new Uint8Array(await file.arrayBuffer());if(b.length>=8&&PNG_SIG.every((v,i)=>b[i]===v))return unpack(pngPayload(b));if(b.length>=8&&MAGIC.every((v,i)=>b[i]===v))return unpack(b.subarray(8));throw Error('Choose a scrambled PNG from this app or an .iscram recovery bundle.')}
+function safeName(n){return String(n||'image').replace(/[\\/:*?"<>|]+/g,'_').replace(/\s+/g,' ').trim().slice(0,180)||'image'}
+function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=safeName(name);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2500)}
+function revoke(k){if(s[k]){URL.revokeObjectURL(s[k]);s[k]=null}}
+function preview(id,url,alt){const e=$(id),im=document.createElement('img');im.src=url;im.alt=alt;e.replaceChildren(im)}
+function busy(v){s.busy=v;$('encodeBtn').disabled=v||!s.source;$('decodeBtn').disabled=v||!s.encoded;$('resetBtn').disabled=v;$('clearDecode').disabled=v}
+function gcd(a,b){while(b){const t=a%b;a=b;b=t}return a}
+function randIndex(n){return u32(random(4),0)%n}
+function rng(seed){let x=seed>>>0||0x6d2b79f5;return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return x>>>0}}
+const yieldUI=()=>new Promise(r=>setTimeout(r,0));
+async function drawable(file){if('createImageBitmap'in window){const b=await createImageBitmap(file);return {source:b,width:b.width,height:b.height,close:()=>b.close()}}const u=URL.createObjectURL(file);try{const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=()=>j(Error('Your browser cannot open this image format.'));im.src=u});return {source:im,width:im.naturalWidth,height:im.naturalHeight,close:()=>URL.revokeObjectURL(u)}}catch(e){URL.revokeObjectURL(u);throw e}}
+async function makeVisual(file){const d=await drawable(file);try{if(!d.width||!d.height)throw Error('Image dimensions are invalid.');const scale=Math.min(1,MAX_EDGE/Math.max(d.width,d.height)),w=Math.max(1,Math.round(d.width*scale)),h=Math.max(1,Math.round(d.height*scale)),c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('Could not create image canvas.');ctx.drawImage(d.source,0,0,w,h);const src=ctx.getImageData(0,0,w,h).data,out=ctx.createImageData(w,h),count=w*h;let a=randIndex(Math.max(1,count-1))+1;while(gcd(a,count)!==1)a=(a%Math.max(1,count-1))+1;const off=randIndex(count),next=rng(u32(random(4),0)),step=60000;for(let start=0;start<count;start+=step){const end=Math.min(count,start+step);for(let i=start;i<end;i++){const p=(a*i+off)%count,sp=p*4,dp=i*4,r=next(),g=next(),b=next(),shift=r%3;out.data[dp]=src[sp+shift]^((r>>>8)&255);out.data[dp+1]=src[sp+(shift+1)%3]^((g>>>8)&255);out.data[dp+2]=src[sp+(shift+2)%3]^((b>>>8)&255);out.data[dp+3]=255}progress(34+Math.round(end/count*34));await yieldUI()}ctx.putImageData(out,0,0);const blob=await new Promise((r,j)=>c.toBlob(x=>x?r(x):j(Error('Could not create PNG preview.')),'image/png'));return {blob,w,h}}finally{d.close()}}
+function sourceFile(f){if(!f)return;if(!f.type.startsWith('image/')){message('encodeStatus','Please choose a browser-supported image file.','err');return}if(!f.size||f.size>MAX_BYTES){message('encodeStatus','Choose a non-empty image no larger than 120 MB.','err');return}s.source=f;s.pngBlob=null;s.bundleBlob=null;revoke('pngUrl');$('scrambledPreview').innerHTML='<div class="empty">Your scrambled image will appear here</div>';$('scrambledDetails').textContent='No scrambled image yet';$('downloadPng').disabled=true;$('downloadBundle').disabled=true;$('sourceName').textContent=f.name+' • '+(f.size/1048576).toFixed(2)+' MB';$('encodeBtn').disabled=s.busy?true:false;message('encodeStatus','Image selected. Click Encode & scramble when ready.','ok')}
+function decodeFile(f){if(!f)return;s.encoded=f;s.restored=null;s.restoredName='restored-image';revoke('restoredUrl');$('restoredPreview').innerHTML='<div class="empty">Restored image will appear here</div>';$('restoredDetails').textContent='No restored image';$('downloadRestored').disabled=true;$('decodeName').textContent=f.name+' • '+(f.size/1048576).toFixed(2)+' MB';$('decodeBtn').disabled=s.busy?true:false;message('decodeStatus','File selected. Click Decode & restore. No password is needed.','ok')}
+function drop(id,fn){const e=$(id);e.addEventListener('dragover',x=>{x.preventDefault();e.classList.add('drag')});e.addEventListener('dragleave',()=>e.classList.remove('drag'));e.addEventListener('drop',x=>{x.preventDefault();e.classList.remove('drag');if(x.dataTransfer.files[0])fn(x.dataTransfer.files[0])})}
+$('sourceFile').addEventListener('change',e=>sourceFile(e.target.files[0]));$('decodeFile').addEventListener('change',e=>decodeFile(e.target.files[0]));drop('sourceDrop',sourceFile);drop('decodeDrop',decodeFile);
+$('encodeTab').onclick=()=>tab('encode');$('decodeTab').onclick=()=>tab('decode');
+$('encodeBtn').onclick=async()=>{if(!s.source||s.busy)return;if(!crypto.subtle){message('encodeStatus','Browser cryptography is unavailable. Use a current Chrome, Edge, or Firefox browser.','err');return}busy(true);progress(3);try{const f=s.source;message('encodeStatus','Reading the original file…');const original=new Uint8Array(await f.arrayBuffer());if(original.length!==f.size)throw Error('Could not read the complete source file.');progress(16);const rawKey=random(32),iv=random(12),key=await crypto.subtle.importKey('raw',rawKey,{name:'AES-GCM'},false,['encrypt']);const cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,original));progress(32);message('encodeStatus','Creating extreme pixel scrambling…');const visual=await makeVisual(f);progress(72);const header={format:'ISCRAM',version:2,algorithm:'AES-256-GCM-NO-PASSWORD',key:b64(rawKey),iv:b64(iv),mime:f.type||'application/octet-stream',filename:safeName(f.name),originalSize:original.length,previewWidth:visual.w,previewHeight:visual.h,createdAt:new Date().toISOString()};const payload=pack(header,cipher),bundle=join([MAGIC,payload]),png=new Uint8Array(await visual.blob.arrayBuffer()),selfRestoring=addChunk(png,payload);s.pngBlob=new Blob([selfRestoring],{type:'image/png'});s.bundleBlob=new Blob([bundle],{type:'application/octet-stream'});revoke('pngUrl');s.pngUrl=URL.createObjectURL(s.pngBlob);preview('scrambledPreview',s.pngUrl,'Scrambled image');$('scrambledDetails').textContent=`${visual.w} × ${visual.h} • ${(s.pngBlob.size/1048576).toFixed(2)} MB`;$('downloadPng').disabled=false;$('downloadBundle').disabled=false;progress(100);message('encodeStatus','Encoding complete. The scrambled PNG can restore itself. Save the .iscram file as a backup.','ok');tab('encode')}catch(e){console.error(e);progress(0);message('encodeStatus',e.message||'Encoding failed. Try another image or a smaller file.','err')}finally{busy(false)}};
+$('decodeBtn').onclick=async()=>{if(!s.encoded||s.busy)return;if(!crypto.subtle){message('decodeStatus','Browser cryptography is unavailable. Use a current Chrome, Edge, or Firefox browser.','err');return}busy(true);try{message('decodeStatus','Reading recovery data…');const {h,cipher}=await readEncoded(s.encoded);const rawKey=un64(h.key),iv=un64(h.iv);if(rawKey.length!==32||iv.length!==12)throw Error('Restoration key information is invalid.');const key=await crypto.subtle.importKey('raw',rawKey,{name:'AES-GCM'},false,['decrypt']);let original;try{original=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,cipher))}catch(_){throw Error('Recovery data is damaged or was modified. Try the separate .iscram backup.')}if(original.length!==h.originalSize)throw Error('Restored file size does not match recovery metadata.');s.restored=new Blob([original],{type:h.mime||'application/octet-stream'});s.restoredName=h.filename||'restored-image';revoke('restoredUrl');s.restoredUrl=URL.createObjectURL(s.restored);preview('restoredPreview',s.restoredUrl,'Restored original');$('restoredDetails').textContent=`${s.restoredName} • ${(s.restored.size/1048576).toFixed(2)} MB`;$('downloadRestored').disabled=false;message('decodeStatus','Restoration successful. Original file bytes have been recovered exactly.','ok')}catch(e){console.error(e);message('decodeStatus',e.message||'Could not restore this file.','err')}finally{busy(false)}};
+$('downloadPng').onclick=()=>{if(s.pngBlob&&s.source)download(s.pngBlob,(safeName(s.source.name).replace(/\.[^.]+$/,'')||'image')+'.scrambled.png')};$('downloadBundle').onclick=()=>{if(s.bundleBlob&&s.source)download(s.bundleBlob,(safeName(s.source.name).replace(/\.[^.]+$/,'')||'image')+'.iscram')};$('downloadRestored').onclick=()=>{if(s.restored)download(s.restored,s.restoredName)};
+function clearDecoder(){s.encoded=null;s.restored=null;s.restoredName='restored-image';revoke('restoredUrl');$('decodeFile').value='';$('decodeName').textContent='No encoded file selected';$('decodeBtn').disabled=true;$('downloadRestored').disabled=true;$('restoredDetails').textContent='No restored image';$('restoredPreview').innerHTML='<div class="empty">Restored image will appear here</div>';message('decodeStatus','Choose a scrambled file to restore the original.')}
+$('clearDecode').onclick=clearDecoder;$('resetBtn').onclick=()=>{if(s.busy)return;s.source=null;s.pngBlob=null;s.bundleBlob=null;revoke('pngUrl');$('sourceFile').value='';$('sourceName').textContent='No image selected';$('encodeBtn').disabled=true;$('downloadPng').disabled=true;$('downloadBundle').disabled=true;$('scrambledDetails').textContent='No scrambled image yet';$('scrambledPreview').innerHTML='<div class="empty">Your scrambled image will appear here</div>';progress(0);message('encodeStatus','Choose an image to begin. No password is needed.');clearDecoder();tab('encode')};
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const ACCESS_SHA256 = 'baa6f05ba307cf913451245d7d3686a29c2d884cd1932f5774a53a587b4c16e7';
+  const PREMIUM_MAGIC = new Uint8Array([80,73,77,71,88,49,13,10]); // PIMGX1\r\n
+  const te = new TextEncoder();
+  const td = new TextDecoder();
+  const state = {
+    pass: null, unlocked: false, previousTab: 'encode',
+    source: null, decodeFile: null, encodedPng: null, bundle: null,
+    restored: null, restoredName: 'premium-restored-image',
+    pngUrl: null, restoredUrl: null, busy: false
+  };
+
+  function setStatus(id, text, kind='') {
+    const el = $(id); el.textContent = text; el.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function setProgress(n) { $('premiumProgress').style.width = Math.max(0,Math.min(100,n)) + '%'; }
+  function revoke(name) { if (state[name]) { URL.revokeObjectURL(state[name]); state[name] = null; } }
+  function safeName(value) { return String(value || 'image').replace(/[\\/:*?"<>|]+/g,'_').replace(/\s+/g,' ').trim().slice(0,180) || 'image'; }
+  function download(blob, name) {
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = safeName(name); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2500);
+  }
+  function showImage(id, url, alt) {
+    const el = $(id), img = document.createElement('img'); img.src = url; img.alt = alt; el.replaceChildren(img);
+  }
+  function bytesToHex(bytes) { return Array.from(bytes, b => b.toString(16).padStart(2,'0')).join(''); }
+  function equalDigest(a,b) {
+    if (a.length !== b.length) return false;
+    let diff = 0; for (let i=0;i<a.length;i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+  async function checkPremiumPass(value) {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(value)));
+    return equalDigest(bytesToHex(digest), ACCESS_SHA256);
+  }
+  function setMainPanel(which) {
+    $('premiumGate').classList.add('hidden'); $('premiumView').classList.add('hidden');
+    $('premiumTab').classList.remove('active');
+    $('encodeView').classList.toggle('hidden', which !== 'encode');
+    $('decodeView').classList.toggle('hidden', which !== 'decode');
+    $('encodeTab').classList.toggle('active', which === 'encode');
+    $('decodeTab').classList.toggle('active', which === 'decode');
+    state.previousTab = which;
+    state.pass = null; state.unlocked = false;
+  }
+  function lockPremium(returnTo='encode') {
+    state.pass = null; state.unlocked = false;
+    $('premiumGate').classList.add('hidden'); $('premiumView').classList.add('hidden');
+    $('premiumTab').classList.remove('active');
+    $('premiumAccessCode').value = '';
+    $('encodeView').classList.toggle('hidden', returnTo !== 'encode');
+    $('decodeView').classList.toggle('hidden', returnTo !== 'decode');
+    $('encodeTab').classList.toggle('active', returnTo === 'encode');
+    $('decodeTab').classList.toggle('active', returnTo === 'decode');
+    state.previousTab = returnTo;
+  }
+  function askForPremium() {
+    state.previousTab = $('decodeTab').classList.contains('active') ? 'decode' : 'encode';
+    $('encodeView').classList.add('hidden'); $('decodeView').classList.add('hidden');
+    $('premiumView').classList.add('hidden'); $('premiumTab').classList.remove('active');
+    $('encodeTab').classList.remove('active'); $('decodeTab').classList.remove('active');
+    $('premiumGate').classList.remove('hidden'); $('premiumAccessCode').value = '';
+    setStatus('premiumGateStatus','Access is checked locally using SHA-256.');
+    $('premiumAccessCode').focus();
+  }
+  function setPremiumBusy(value) {
+    state.busy = value;
+    $('premiumEncodeBtn').disabled = value || !state.source;
+    $('premiumDecodeBtn').disabled = value || !state.decodeFile;
+    $('premiumSourceClear').disabled = value;
+    $('premiumDecodeClear').disabled = value;
+    $('premiumLockBtn').disabled = value;
+  }
+  function base64(bytes) {
+    let s=''; for(let i=0;i<bytes.length;i+=0x8000) s += String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));
+    return btoa(s);
+  }
+  function fromBase64(value) {
+    if(typeof value!=='string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(value)) throw new Error('Invalid premium recovery metadata.');
+    const s=atob(value), out=new Uint8Array(s.length); for(let i=0;i<s.length;i++) out[i]=s.charCodeAt(i); return out;
+  }
+  function concat(parts) {
+    const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0)); let offset=0;
+    for(const p of parts){out.set(p,offset);offset+=p.length;} return out;
+  }
+  function read32(b,o) { return ((b[o]*0x1000000)+(b[o+1]<<16)+(b[o+2]<<8)+b[o+3])>>>0; }
+  function write32(b,o,n) { b[o]=(n>>>24)&255;b[o+1]=(n>>>16)&255;b[o+2]=(n>>>8)&255;b[o+3]=n&255; }
+  let crcTable;
+  function crc32(bytes) {
+    if(!crcTable){crcTable=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);crcTable[n]=c>>>0;}}
+    let c=0xffffffff;for(let i=0;i<bytes.length;i++)c=crcTable[(c^bytes[i])&255]^(c>>>8);return (c^0xffffffff)>>>0;
+  }
+  function makePngChunk(type,data) {
+    const t=te.encode(type), out=new Uint8Array(12+data.length); write32(out,0,data.length);out.set(t,4);out.set(data,8);
+    write32(out,8+data.length,crc32(out.subarray(4,8+data.length)));return out;
+  }
+  const PNG_SIGNATURE = new Uint8Array([137,80,78,71,13,10,26,10]);
+  function injectPremiumChunk(png,payload) {
+    if(!PNG_SIGNATURE.every((v,i)=>png[i]===v)) throw new Error('Generated preview is not a valid PNG.');
+    let offset=8, insert=-1;
+    while(offset+12<=png.length){const len=read32(png,offset),end=offset+12+len;if(end>png.length)throw new Error('Generated preview PNG is damaged.');const type=td.decode(png.subarray(offset+4,offset+8));if(type==='IEND'){insert=offset;break;}offset=end;}
+    if(insert<0)throw new Error('Could not locate the PNG end marker.');
+    return concat([png.subarray(0,insert),makePngChunk('prMx',payload),png.subarray(insert)]);
+  }
+  function encodePayload(header,cipher) {
+    const h=te.encode(JSON.stringify(header)), len=new Uint8Array(4);write32(len,0,h.length);return concat([len,h,cipher]);
+  }
+  function decodePayload(payload) {
+    if(payload.length<5)throw new Error('Premium recovery data is incomplete.');
+    const n=read32(payload,0);if(n<2||n>1024*1024||4+n>=payload.length)throw new Error('Premium recovery header is invalid.');
+    let h;try{h=JSON.parse(td.decode(payload.subarray(4,4+n)));}catch(_){throw new Error('Could not read the premium recovery header.');}
+    const cipher=payload.subarray(4+n);
+    if(!h||h.format!=='PIMGX'||h.version!==1||h.algorithm!=='PBKDF2-SHA256+A256GCM')throw new Error('This is not a supported premium image file.');
+    if(!Number.isInteger(h.originalSize)||h.originalSize<1||h.originalSize>120*1024*1024)throw new Error('Premium file size metadata is invalid.');
+    if(cipher.length<17||cipher.length>120*1024*1024+32)throw new Error('Premium encrypted data is incomplete.');
+    if(!Number.isInteger(h.iterations)||h.iterations<100000||h.iterations>1000000)throw new Error('Premium key settings are invalid.');
+    return {header:h,cipher};
+  }
+  function extractPngPayload(bytes) {
+    if(!PNG_SIGNATURE.every((v,i)=>bytes[i]===v))throw new Error('Not a PNG file.');
+    let offset=8, found=null;
+    while(offset+12<=bytes.length){const n=read32(bytes,offset),end=offset+12+n;if(end>bytes.length||end<offset)throw new Error('PNG is truncated or damaged.');
+      const type=td.decode(bytes.subarray(offset+4,offset+8));
+      if(type==='prMx'){if(found)throw new Error('Duplicate premium recovery chunks found.');const expected=read32(bytes,offset+8+n),actual=crc32(bytes.subarray(offset+4,offset+8+n));if(expected!==actual)throw new Error('Premium PNG recovery chunk failed its integrity check.');found=bytes.slice(offset+8,offset+8+n);}
+      if(type==='IEND')break;offset=end;
+    }
+    if(!found)throw new Error('This PNG does not contain PIMGX premium data. Use a premium PNG or .pimgx file.');return found;
+  }
+  async function getPremiumPayload(file) {
+    if(file.size>125*1024*1024)throw new Error('The selected premium file is too large.');
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    if(bytes.length>=8&&PNG_SIGNATURE.every((v,i)=>bytes[i]===v))return decodePayload(extractPngPayload(bytes));
+    if(bytes.length>=PREMIUM_MAGIC.length&&PREMIUM_MAGIC.every((v,i)=>bytes[i]===v))return decodePayload(bytes.subarray(PREMIUM_MAGIC.length));
+    throw new Error('Unsupported file. Choose a PIMGX premium PNG or .pimgx file.');
+  }
+  async function derivePremiumKey(password,salt,iterations) {
+    const material=await crypto.subtle.importKey('raw',te.encode(password),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  }
+  function gcd(a,b){while(b){const t=a%b;a=b;b=t;}return a;}
+  function randomIndex(max){const b=new Uint32Array(1);crypto.getRandomValues(b);return b[0]%max;}
+  function randomRng(seed){let x=seed>>>0||0x7f4a7c15;return()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return x>>>0;};}
+  const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,0));
+  async function makePremiumVisual(file) {
+    let bitmap;
+    try {
+      bitmap=await createImageBitmap(file);
+      const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height)),w=Math.max(1,Math.round(bitmap.width*scale)),h=Math.max(1,Math.round(bitmap.height*scale));
+      const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      if(!ctx)throw new Error('Could not create premium image canvas.');ctx.drawImage(bitmap,0,0,w,h);
+      const src=ctx.getImageData(0,0,w,h).data,out=ctx.createImageData(w,h),count=w*h;
+      let multiplier=randomIndex(Math.max(1,count-1))+1;while(gcd(multiplier,count)!==1)multiplier=(multiplier%Math.max(1,count-1))+1;
+      const offset=randomIndex(count),next=randomRng(randomIndex(0xffffffff)+1),step=50000;
+      for(let start=0;start<count;start+=step){const end=Math.min(count,start+step);for(let i=start;i<end;i++){
+        const p=(multiplier*i+offset)%count,sp=p*4,dp=i*4,r=next(),g=next(),b=next(),shift=r%3;
+        out.data[dp]=src[sp+shift]^((r>>>8)&255);out.data[dp+1]=src[sp+(shift+1)%3]^((g>>>8)&255);out.data[dp+2]=src[sp+(shift+2)%3]^((b>>>8)&255);out.data[dp+3]=255;
+      }setProgress(25+Math.round(end/count*35));await yieldUI();}
+      ctx.putImageData(out,0,0);
+      const blob=await new Promise((resolve,reject)=>canvas.toBlob(v=>v?resolve(v):reject(new Error('Could not create premium PNG preview.')),'image/png'));
+      return {blob,width:w,height:h};
+    } finally { if(bitmap)bitmap.close(); }
+  }
+  function chooseSource(file) {
+    if(!file)return;if(!file.type.startsWith('image/')){setStatus('premiumEncodeStatus','Please choose a browser-supported image file.','err');return;}
+    if(!file.size||file.size>120*1024*1024){setStatus('premiumEncodeStatus','Choose a non-empty image no larger than 120 MB.','err');return;}
+    state.source=file;$('premiumSourceName').textContent=file.name+' • '+(file.size/1048576).toFixed(2)+' MB';$('premiumEncodeBtn').disabled=state.busy?true:false;
+    setStatus('premiumEncodeStatus','Image selected. Premium encode is ready.','ok');
+  }
+  function chooseDecode(file) {
+    if(!file)return;state.decodeFile=file;$('premiumDecodeName').textContent=file.name+' • '+(file.size/1048576).toFixed(2)+' MB';$('premiumDecodeBtn').disabled=state.busy?true:false;
+    setStatus('premiumDecodeStatus','Premium file selected. Click Premium decode.','ok');
+  }
+  function wireDrop(id,handler){const el=$(id);el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('drag');});el.addEventListener('dragleave',()=>el.classList.remove('drag'));el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('drag');if(e.dataTransfer.files[0])handler(e.dataTransfer.files[0]);});}
+
+  $('premiumTab').addEventListener('click',askForPremium);
+  $('premiumUnlockBtn').addEventListener('click',async()=>{
+    const value=$('premiumAccessCode').value;
+    if(!value){setStatus('premiumGateStatus','Enter the premium access pass first.','err');return;}
+    if(!crypto.subtle){setStatus('premiumGateStatus','SHA-256 is unavailable in this browser context. Use a current browser.','err');return;}
+    $('premiumUnlockBtn').disabled=true;
+    try {
+      if(await checkPremiumPass(value)){
+        state.pass=value;state.unlocked=true;
+        $('premiumGate').classList.add('hidden');$('premiumView').classList.remove('hidden');$('premiumTab').classList.add('active');
+        $('encodeTab').classList.remove('active');$('decodeTab').classList.remove('active');
+        $('premiumAccessCode').value='';setPremiumSubtab('encode');setStatus('premiumEncodeStatus','Premium area unlocked. Choose an image to encode.','ok');
+      } else {
+        $('premiumAccessCode').value='';setStatus('premiumGateStatus','Incorrect pass. Premium Encryption remains locked.','err');$('premiumAccessCode').focus();
+      }
+    } catch(err){setStatus('premiumGateStatus','Could not verify the pass in this browser.','err');}
+    finally{$('premiumUnlockBtn').disabled=false;}
+  });
+  $('premiumAccessCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('premiumUnlockBtn').click();});
+  $('premiumBackBtn').addEventListener('click',()=>lockPremium(state.previousTab));
+  $('premiumLockBtn').addEventListener('click',()=>lockPremium('encode'));
+  $('encodeTab').addEventListener('click',()=>lockPremium('encode'));
+  $('decodeTab').addEventListener('click',()=>lockPremium('decode'));
+  function setPremiumSubtab(which){const encode=which==='encode';$('premiumEncodeTab').classList.toggle('active',encode);$('premiumDecodeTab').classList.toggle('active',!encode);$('premiumEncodeView').classList.toggle('hidden',!encode);$('premiumDecodeView').classList.toggle('hidden',encode);}
+  $('premiumEncodeTab').addEventListener('click',()=>setPremiumSubtab('encode'));
+  $('premiumDecodeTab').addEventListener('click',()=>setPremiumSubtab('decode'));
+  $('premiumSourceFile').addEventListener('change',e=>chooseSource(e.target.files[0]));
+  $('premiumDecodeFile').addEventListener('change',e=>chooseDecode(e.target.files[0]));
+  wireDrop('premiumSourceDrop',chooseSource);wireDrop('premiumDecodeDrop',chooseDecode);
+
+  $('premiumEncodeBtn').addEventListener('click',async()=>{
+    if(!state.unlocked||!state.pass||!state.source||state.busy)return;
+    if(!crypto.subtle){setStatus('premiumEncodeStatus','Secure cryptography is unavailable in this browser.','err');return;}
+    setPremiumBusy(true);setProgress(4);
+    try {
+      const file=state.source;setStatus('premiumEncodeStatus','Encrypting original image in the PIMGX format…');
+      const original=new Uint8Array(await file.arrayBuffer());if(original.length!==file.size)throw new Error('Could not read the complete source image.');
+      const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iterations=310000;
+      const key=await derivePremiumKey(state.pass,salt,iterations);
+      const cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,original));setProgress(22);
+      const visual=await makePremiumVisual(file);
+      const header={format:'PIMGX',version:1,algorithm:'PBKDF2-SHA256+A256GCM',iterations,salt:base64(salt),iv:base64(iv),mime:file.type||'application/octet-stream',filename:safeName(file.name),originalSize:original.length,width:visual.width,height:visual.height,createdAt:new Date().toISOString()};
+      const payload=encodePayload(header,cipher),pngRaw=new Uint8Array(await visual.blob.arrayBuffer()),pngWithPayload=injectPremiumChunk(pngRaw,payload),bundleBytes=concat([PREMIUM_MAGIC,payload]);
+      state.encodedPng=new Blob([pngWithPayload],{type:'image/png'});state.bundle=new Blob([bundleBytes],{type:'application/octet-stream'});
+      revoke('pngUrl');state.pngUrl=URL.createObjectURL(state.encodedPng);showImage('premiumScrambledPreview',state.pngUrl,'Premium scrambled image');
+      $('premiumScrambledDetails').textContent=`${visual.width} × ${visual.height} • ${(state.encodedPng.size/1048576).toFixed(2)} MB`;
+      $('premiumDownloadPng').disabled=false;$('premiumDownloadBundle').disabled=false;setProgress(100);
+      setStatus('premiumEncodeStatus','Premium encoding complete. The PNG and .pimgx file both carry encrypted PIMGX recovery data.','ok');
+    } catch(err){console.error(err);setProgress(0);setStatus('premiumEncodeStatus',err.message||'Premium encoding failed.','err');}
+    finally{setPremiumBusy(false);}
+  });
+  $('premiumDecodeBtn').addEventListener('click',async()=>{
+    if(!state.unlocked||!state.pass||!state.decodeFile||state.busy)return;
+    if(!crypto.subtle){setStatus('premiumDecodeStatus','Secure cryptography is unavailable in this browser.','err');return;}
+    setPremiumBusy(true);
+    try {
+      setStatus('premiumDecodeStatus','Checking the private PIMGX file format…');
+      const {header,cipher}=await getPremiumPayload(state.decodeFile);
+      const salt=fromBase64(header.salt),iv=fromBase64(header.iv);if(salt.length!==16||iv.length!==12)throw new Error('Premium encryption parameters are invalid.');
+      setStatus('premiumDecodeStatus','Deriving the premium key and restoring image data…');
+      const key=await derivePremiumKey(state.pass,salt,header.iterations);let original;
+      try{original=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,cipher));}
+      catch(_){throw new Error('Premium decryption failed. The file may be damaged or it was not created with this premium pass.');}
+      if(original.length!==header.originalSize)throw new Error('Restored file size does not match premium metadata.');
+      state.restored=new Blob([original],{type:header.mime||'application/octet-stream'});state.restoredName=header.filename||'premium-restored-image';
+      revoke('restoredUrl');state.restoredUrl=URL.createObjectURL(state.restored);showImage('premiumRestoredPreview',state.restoredUrl,'Premium restored original image');
+      $('premiumRestoredDetails').textContent=state.restoredName+' • '+(state.restored.size/1048576).toFixed(2)+' MB';$('premiumDownloadRestored').disabled=false;
+      setStatus('premiumDecodeStatus','Premium restoration successful. Original file bytes recovered exactly.','ok');
+    } catch(err){console.error(err);setStatus('premiumDecodeStatus',err.message||'Could not decode this premium file.','err');}
+    finally{setPremiumBusy(false);}
+  });
+  $('premiumDownloadPng').addEventListener('click',()=>{if(state.encodedPng&&state.source)download(state.encodedPng,(safeName(state.source.name).replace(/\.[^.]+$/,'')||'image')+'.premium.png');});
+  $('premiumDownloadBundle').addEventListener('click',()=>{if(state.bundle&&state.source)download(state.bundle,(safeName(state.source.name).replace(/\.[^.]+$/,'')||'image')+'.pimgx');});
+  $('premiumDownloadRestored').addEventListener('click',()=>{if(state.restored)download(state.restored,state.restoredName);});
+  $('premiumSourceClear').addEventListener('click',()=>{state.source=null;state.encodedPng=null;state.bundle=null;revoke('pngUrl');$('premiumSourceFile').value='';$('premiumSourceName').textContent='No premium image selected';$('premiumEncodeBtn').disabled=true;$('premiumDownloadPng').disabled=true;$('premiumDownloadBundle').disabled=true;$('premiumScrambledDetails').textContent='No premium output yet';$('premiumScrambledPreview').innerHTML='<div class="empty">Premium scrambled preview will appear here</div>';setProgress(0);setStatus('premiumEncodeStatus','Choose an image to encode in the premium format.');});
+  $('premiumDecodeClear').addEventListener('click',()=>{state.decodeFile=null;state.restored=null;state.restoredName='premium-restored-image';revoke('restoredUrl');$('premiumDecodeFile').value='';$('premiumDecodeName').textContent='No premium file selected';$('premiumDecodeBtn').disabled=true;$('premiumDownloadRestored').disabled=true;$('premiumRestoredDetails').textContent='No restored premium image';$('premiumRestoredPreview').innerHTML='<div class="empty">Restored premium image will appear here</div>';setStatus('premiumDecodeStatus','Select a premium encoded file to restore it.');});
+  window.addEventListener('beforeunload',()=>{state.pass=null;});
+})();
+</script>
+</body></html>
